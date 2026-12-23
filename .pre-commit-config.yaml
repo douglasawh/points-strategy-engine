@@ -1,0 +1,20 @@
+repos:
+  - repo: local
+    hooks:
+      - id: deny-openclaw
+        name: Block OpenClaw references (Perforce policy)
+        language: system
+        pass_filenames: true
+        entry: >
+          bash -c '
+          PATTERN="open""claw";
+          for f in "$@"; do
+            if [[ "$f" == ".github/workflows/policy-check.yml" || "$f" == ".pre-commit-config.yaml" ]]; then
+              continue;
+            fi;
+            if [[ -f "$f" ]] && grep -inH -E "$PATTERN" "$f"; then
+              echo "ERROR: Prohibited OpenClaw reference in $f";
+              exit 1;
+            fi;
+          done
+          ' --
