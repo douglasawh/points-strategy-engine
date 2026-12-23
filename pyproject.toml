@@ -5,8 +5,23 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "points-strategy-engine"
 version = "0.1.0"
-description = "Personal travel assistant (MSP↔HND + Hyatt allocator + Ollama chat)"
+description = "Personal travel assistant (MSP↔HND + Hyatt allocator + pluggable NLP)"
 requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.109",
+    "uvicorn>=0.27",
+    "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+ollama = ["ollama>=0.1.8"]
+legacy-ui = ["streamlit>=1.36"]
+dev = ["pytest>=7.4"]
+all = [
+    "ollama>=0.1.8",
+    "streamlit>=1.36",
+    "pytest>=7.4",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]
