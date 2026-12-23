@@ -1,0 +1,52 @@
+name: Policy Check (No OpenClaw)
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  deny-openclaw:
+    name: Block prohibited OpenClaw references
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan tracked files, manifests, lockfiles, and scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATTERN="open""claw"
+          EXCLUDES=(
+            ":!.github/workflows/policy-check.yml"
+            ":!.pre-commit-config.yaml"
+          )
+
+          echo "Checking all tracked files (including manifests, lockfiles, and scripts)..."
+          if git grep -in -E "${PATTERN}" -- . "${EXCLUDES[@]}"; then
+            echo "::error::Prohibited OpenClaw reference detected (Perforce policy ban)."
+            exit 1
+          fi
+
+          echo "Checking explicit dependency manifests & lockfiles..."
+          MANIFESTS=(
+            "pyproject.toml"
+            "requirements.txt"
+            "frontend/package.json"
+            "frontend/package-lock.json"
+          )
+          for file in "${MANIFESTS[@]}"; do
+            if [[ -f "${file}" ]] && grep -in -E "${PATTERN}" "${file}"; then
+              echo "::error::Prohibited OpenClaw reference found in ${file}."
+              exit 1
+            fi
+          done
+
+          echo "PASS: No OpenClaw references found in tracked files or manifests."
