@@ -65,3 +65,35 @@ Open http://localhost:5173 in your browser.
    - `Nov 20 2027 to Dec 4 2027` - Set travel dates
    - `start at Andaz` - Set primary hotel
    - `generate plan` - Create your travel plan
+## Household Mobile PWA (Wendy & Douglas)
+
+A lightweight, mobile-first web UI is mounted directly on the FastAPI backend at `/app`:
+- **Which card?** — Quick merchant/category lookup with a **Wendy / Douglas / Household** toggle. Wendy's wallet strictly excludes Citi Strata Elite (Douglas-only 6x Citi Nights Fri/Sat 5 PM–5 AM CT dining).
+- **Expiring credits** — Monthly, quarterly/semi-annual, and annual credits with one-tap **Mark used / Undo** persistence via SQLite (`data/household_credits.db`, configurable via `PTE_CREDITS_DB_PATH`).
+- **Card status** — Renewal dates, MSP/Delta Medallion & World of Hyatt priority notes, and keep/review status (including flagging Wendy's Amex Gold to verify active).
+
+### Run Locally
+
+Run `pip install -e ".[dev]"` and start the server with `PTE_LLM_PROVIDER=none uvicorn api.main:app --host 0.0.0.0 --port 8000`, then open `/app` on port 8000.
+
+### Add to Phone Home Screen (PWA)
+
+The app serves `/manifest.json`, `/sw.js`, and `/static/icon.svg`:
+- **iOS (Safari):** Share → **Add to Home Screen**
+- **Android (Chrome):** Menu → **Install app** / **Add to Home screen**
+
+### Private Access (Tailscale or Cloudflare Access)
+
+Do **not** expose this app publicly without authentication. Keep secrets out of the repo and protect it with one of:
+- **Tailscale:** Run `tailscale serve --bg 8000` and invite Douglas and Wendy's devices to the tailnet; open the private tailnet hostname at `/app`.
+- **Cloudflare Access:** Point `cloudflared tunnel` at local port 8000 and restrict the Zero Trust Access policy to only Douglas and Wendy's Google email addresses.
+
+### Optional Google Sheets Sync Hook
+
+Credit state defaults to local SQLite seeded from non-sensitive public benefit rules. To wire up the 2027 Household Credit Card Benefits Tracker Google Sheet later, implement `pte.household.store.SheetsCreditsAdapter` using environment variables only (never hardcode sheet IDs or credentials):
+- `PTE_BENEFITS_SHEET_ID` — target Google Sheet ID
+- `PTE_GOOGLE_CREDENTIALS_FILE` — path to OAuth token or service-account JSON
+
+### Run Tests
+
+Run `PTE_LLM_PROVIDER=none pytest -v tests/test_nlp.py tests/test_smoke.py tests/test_household.py`.
