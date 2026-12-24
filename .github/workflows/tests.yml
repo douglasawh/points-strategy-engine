@@ -30,4 +30,4 @@ jobs:
       - name: Run unit & API tests
         env:
           PTE_LLM_PROVIDER: none
-        run: pytest -v tests/test_nlp.py tests/test_smoke.py tests/test_household.py
+        run: python -m pytest -v tests/test_nlp.py tests/test_smoke.py tests/test_household.py
