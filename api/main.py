@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .routes import router
+from .household_routes import router as household_router
 
 app = FastAPI(
     title="Points Strategy Engine API",
@@ -26,6 +27,7 @@ app.add_middleware(
 
 # Include API routes
 app.include_router(router)
+app.include_router(household_router)
 
 
 @app.get("/")
@@ -34,6 +36,7 @@ async def root():
     return {
         "name": "Points Strategy Engine API",
         "version": "1.0.0",
+        "app": "/app",
         "docs": "/docs",
         "health": "/api/health",
     }
