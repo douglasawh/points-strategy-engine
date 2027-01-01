@@ -1,20 +1,21 @@
 """Pydantic models for API request/response schemas."""
 from __future__ import annotations
+
 from datetime import date
-from typing import List, Optional
+
 from pydantic import BaseModel
 
 
 class FlightOptionSchema(BaseModel):
     carrier: str
-    flight_numbers: List[str]
+    flight_numbers: list[str]
     cabin: str
     nonstop: bool
     origin: str
     destination: str
-    depart_time_local: Optional[str] = None
-    arrive_time_local: Optional[str] = None
-    duration_minutes: Optional[int] = None
+    depart_time_local: str | None = None
+    arrive_time_local: str | None = None
+    duration_minutes: int | None = None
     score: float = 0.0
     rationale: str = ""
 
@@ -23,14 +24,14 @@ class HotelNightSchema(BaseModel):
     date: date
     hotel_name: str
     program: str
-    points_price: Optional[int] = None
-    cash_price: Optional[float] = None
-    is_peak: Optional[bool] = None
+    points_price: int | None = None
+    cash_price: float | None = None
+    is_peak: bool | None = None
     notes: str = ""
 
 
 class StayPlanSchema(BaseModel):
-    nights: List[HotelNightSchema] = []
+    nights: list[HotelNightSchema] = []
     total_points: int = 0
     total_cash: float = 0.0
 
@@ -39,11 +40,11 @@ class SessionState(BaseModel):
     session_id: str
     origin: str = "MSP"
     destination: str = "HND"
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
+    start_date: date | None = None
+    end_date: date | None = None
     prefer_nonstop: bool = True
     hotel_primary: str = "Park Hyatt Tokyo"
-    hotel_alternates: List[str] = ["Andaz Tokyo Toranomon Hills"]
+    hotel_alternates: list[str] = ["Andaz Tokyo Toranomon Hills"]
 
 
 class CreateSessionResponse(BaseModel):
@@ -82,11 +83,11 @@ class SetNonstopResponse(BaseModel):
 class GeneratePlanResponse(BaseModel):
     message: str
     markdown: str
-    flights: List[FlightOptionSchema]
+    flights: list[FlightOptionSchema]
     stay: StayPlanSchema
     state: SessionState
 
 
 class ErrorResponse(BaseModel):
     error: str
-    detail: Optional[str] = None
+    detail: str | None = None

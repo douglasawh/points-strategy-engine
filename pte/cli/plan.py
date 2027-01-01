@@ -1,13 +1,16 @@
 from __future__ import annotations
-import argparse, os
+
+import argparse
+import os
 from getpass import getuser
 
-from pte.utils.date_utils import parse_date_or_none, validate_date_range
-from pte.engine.models import Trip, Recommendation
-from pte.engine.scorer import score_flight, score_stay
+from pte.engine.models import Recommendation, Trip
 from pte.engine.render_markdown import render_markdown
+from pte.engine.scorer import score_flight, score_stay
 from pte.providers.flights.delta_msp_hnd import propose_flights
-from pte.providers.hotels.hyatt import load_calendars_for_trip, allocate_hyatt_stay
+from pte.providers.hotels.hyatt import allocate_hyatt_stay, load_calendars_for_trip
+from pte.utils.date_utils import parse_date_or_none, validate_date_range
+
 
 def prompt_if_missing(args):
     start = parse_date_or_none(args.start)

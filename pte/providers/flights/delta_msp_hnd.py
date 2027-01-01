@@ -1,6 +1,7 @@
 from __future__ import annotations
-from typing import List
-from pte.engine.models import Trip, FlightOption
+
+from pte.engine.models import FlightOption, Trip
+
 
 def get_msp_hnd_primary(trip: Trip) -> FlightOption:
     return FlightOption(
@@ -15,9 +16,9 @@ def get_msp_hnd_primary(trip: Trip) -> FlightOption:
         duration_minutes=765
     )
 
-def get_msp_hnd_fallbacks(trip: Trip) -> List[FlightOption]:
+def get_msp_hnd_fallbacks(trip: Trip) -> list[FlightOption]:
     hubs = [("SEA", "Delta"), ("DTW", "Delta"), ("LAX", "Delta")]
-    options: List[FlightOption] = []
+    options: list[FlightOption] = []
     for hub, carrier in hubs:
         options.append(FlightOption(
             carrier=f"{carrier} (via {hub})",
@@ -30,8 +31,8 @@ def get_msp_hnd_fallbacks(trip: Trip) -> List[FlightOption]:
         ))
     return options
 
-def propose_flights(trip: Trip) -> List[FlightOption]:
-    options: List[FlightOption] = []
+def propose_flights(trip: Trip) -> list[FlightOption]:
+    options: list[FlightOption] = []
     primary = get_msp_hnd_primary(trip)
     if trip.prefer_nonstop:
         options.append(primary)

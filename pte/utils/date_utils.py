@@ -1,5 +1,7 @@
 from __future__ import annotations
-from datetime import datetime, date
+
+from datetime import date, datetime
+
 
 def parse_date_or_none(s: str) -> date | None:
     if not s:

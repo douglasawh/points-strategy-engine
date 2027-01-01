@@ -1,6 +1,7 @@
 """Household credit card portfolio and recommendation rules (non-sensitive public rules only)."""
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
@@ -8,7 +9,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 PersonFilter = Literal["wendy", "douglas", "household"]
 Owner = Literal["wendy", "douglas"]
-Period = Literal["monthly", "quarterly", "annual"]
+Period = Literal["monthly", "quarterly", "semi-annual", "annual"]
 
 
 @dataclass(frozen=True)
@@ -103,8 +104,8 @@ SEED_CREDITS: tuple[CreditDefinition, ...] = (
     CreditDefinition("w-amex-plat-uber-monthly", "wendy", "wendy-amex-plat-consumer", "Amex Platinum (Consumer)", "Uber Cash", 15.0, "monthly", "End of month ($35 in Dec)", "Use on Uber rides or Uber Eats in the US."),
     CreditDefinition("w-amex-plat-digital-monthly", "wendy", "wendy-amex-plat-consumer", "Amex Platinum (Consumer)", "Digital Entertainment Credit", 20.0, "monthly", "End of month", "Eligible streaming/news subscriptions (enrollment required)."),
     CreditDefinition("w-amex-plat-airline-annual", "wendy", "wendy-amex-plat-consumer", "Amex Platinum (Consumer)", "Airline Fee Credit", 200.0, "annual", "Dec 31", "Incidental fees on selected qualifying airline (e.g., Delta)."),
-    CreditDefinition("w-amex-plat-saks-semi", "wendy", "wendy-amex-plat-consumer", "Amex Platinum (Consumer)", "Saks Credit (H2)", 50.0, "quarterly", "Jun 30 / Dec 31", "Semi-annual Saks Fifth Avenue credit."),
-    CreditDefinition("w-biz-plat-dell-semi", "wendy", "wendy-amex-biz-plat", "Amex Business Platinum", "Dell / Business Tech Credit", 200.0, "quarterly", "Before Apr 10, 2027 renewal", "Verify current semi-annual/annual benefit terms in Amex account."),
+    CreditDefinition("w-amex-plat-saks-semi", "wendy", "wendy-amex-plat-consumer", "Amex Platinum (Consumer)", "Saks Credit (H2)", 50.0, "semi-annual", "Jun 30 / Dec 31", "Semi-annual Saks Fifth Avenue credit."),
+    CreditDefinition("w-biz-plat-dell-semi", "wendy", "wendy-amex-biz-plat", "Amex Business Platinum", "Dell / Business Tech Credit", 200.0, "semi-annual", "Before Apr 10, 2027 renewal", "Verify current semi-annual/annual benefit terms in Amex account."),
     CreditDefinition("w-biz-plat-airline-annual", "wendy", "wendy-amex-biz-plat", "Amex Business Platinum", "Airline Fee Credit", 200.0, "annual", "Dec 31", "Incidental fees on selected qualifying airline."),
     CreditDefinition("w-delta-rideshare-monthly", "wendy", "wendy-delta-reserve", "Delta SkyMiles Reserve", "Rideshare Credit", 10.0, "monthly", "End of month", "US rideshare statement credit (enrollment required)."),
     CreditDefinition("w-delta-resy-monthly", "wendy", "wendy-delta-reserve", "Delta SkyMiles Reserve", "Resy Dining Credit", 20.0, "monthly", "End of month", "Eligible US Resy restaurants (enrollment required)."),
@@ -120,7 +121,10 @@ def is_citi_nights_now(now: datetime | None = None) -> bool:
     except ZoneInfoNotFoundError:
         ct = timezone(timedelta(hours=-6))
 
-    dt = (now or datetime.now(timezone.utc)).astimezone(ct)
+    raw = now if now is not None else datetime.now(timezone.utc)
+    if raw.tzinfo is None:
+        raw = raw.replace(tzinfo=timezone.utc)
+    dt = raw.astimezone(ct)
     wd = dt.weekday()
     hour = dt.hour
 
@@ -128,9 +132,7 @@ def is_citi_nights_now(now: datetime | None = None) -> bool:
         return True
     if wd == 5 and (hour < 5 or hour >= 17):
         return True
-    if wd == 6 and hour < 5:
-        return True
-    return False
+    return wd == 6 and hour < 5
 
 
 def get_cards(person: str = "household") -> list[Card]:
@@ -143,6 +145,27 @@ def get_cards(person: str = "household") -> list[Card]:
     return list(CARDS)
 
 
+_CATEGORY_PHRASES: tuple[tuple[str, str], ...] = (
+    ("park hyatt", "hyatt_hotels"),
+    ("whole foods", "groceries"),
+    ("trader joes", "groceries"),
+    ("trader joe's", "groceries"),
+    ("delta flight", "delta_flights"),
+    ("air travel", "flights_other"),
+)
+
+_DECEMBER_AMOUNT_OVERRIDES: dict[str, float] = {
+    "w-amex-plat-uber-monthly": 35.0,
+}
+
+
+def effective_credit_amount(credit_id: str, base_amount: float, month: int | None = None) -> float:
+    """Return the effective USD value for a credit, accounting for known seasonal bumps."""
+    if month == 12 and credit_id in _DECEMBER_AMOUNT_OVERRIDES:
+        return _DECEMBER_AMOUNT_OVERRIDES[credit_id]
+    return float(base_amount)
+
+
 def _normalize_category(query: str) -> str:
     q = (query or "").strip().lower()
     if not q:
@@ -150,9 +173,15 @@ def _normalize_category(query: str) -> str:
     for cat in CATEGORIES:
         if q == cat["id"]:
             return cat["id"]
+    for phrase, cat_id in _CATEGORY_PHRASES:
+        if re.search(rf"\b{re.escape(phrase)}\b", q):
+            return cat_id
     for cat in CATEGORIES:
-        if any(tok in q for tok in cat["keywords"].split()):
-            return cat["id"]
+        for tok in cat["keywords"].split():
+            if len(tok) <= 2:
+                continue
+            if re.search(rf"\b{re.escape(tok)}\b", q):
+                return cat["id"]
     return "everything_else"
 
 

@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
-from pte.household.wallet import SEED_CREDITS
+from pte.household.wallet import SEED_CREDITS, effective_credit_amount
 
 
 def default_db_path() -> Path:
@@ -32,7 +33,7 @@ class CreditsStore:
         return conn
 
     def _init_db(self) -> None:
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS credit_states (
@@ -54,7 +55,7 @@ class CreditsStore:
             conn.commit()
 
     def _seed_missing(self) -> None:
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             for item in SEED_CREDITS:
                 conn.execute(
                     """
@@ -76,6 +77,15 @@ class CreditsStore:
                         item.notes,
                     ),
                 )
+            # Migrate previously seeded semi-annual credits from legacy 'quarterly' label.
+            conn.execute(
+                """
+                UPDATE credit_states
+                SET period = 'semi-annual'
+                WHERE id IN ('w-amex-plat-saks-semi', 'w-biz-plat-dell-semi')
+                  AND period = 'quarterly'
+                """
+            )
             conn.commit()
 
     def list_credits(self, person: str = "all", period: str = "all", status: str = "all") -> list[dict[str, Any]]:
@@ -86,7 +96,9 @@ class CreditsStore:
             clauses.append("owner = ?")
             params.append(p)
         per = (period or "all").strip().lower()
-        if per in ("monthly", "quarterly", "annual"):
+        if per in ("semi_annual", "semiannual"):
+            per = "semi-annual"
+        if per in ("monthly", "quarterly", "semi-annual", "annual"):
             clauses.append("period = ?")
             params.append(per)
         st = (status or "all").strip().lower()
@@ -100,14 +112,14 @@ class CreditsStore:
                    period, expires_label, notes, used, updated_at, updated_by
             FROM credit_states
             {where}
-            ORDER BY used ASC, CASE period WHEN 'monthly' THEN 1 WHEN 'quarterly' THEN 2 ELSE 3 END, owner ASC, card_name ASC
+            ORDER BY used ASC, CASE period WHEN 'monthly' THEN 1 WHEN 'quarterly' THEN 2 WHEN 'semi-annual' THEN 3 ELSE 4 END, owner ASC, card_name ASC
         """
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             rows = conn.execute(sql, params).fetchall()
         return [{**dict(r), "used": bool(r["used"])} for r in rows]
 
     def get_credit(self, credit_id: str) -> dict[str, Any] | None:
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             row = conn.execute("SELECT * FROM credit_states WHERE id = ?", (credit_id,)).fetchone()
         return {**dict(row), "used": bool(row["used"])} if row else None
 
@@ -118,7 +130,7 @@ class CreditsStore:
         new_used = (not current["used"]) if used is None else bool(used)
         ts = datetime.now(timezone.utc).isoformat(timespec="seconds")
         actor = (updated_by or "").strip().lower() or None
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             conn.execute(
                 "UPDATE credit_states SET used = ?, updated_at = ?, updated_by = ? WHERE id = ?",
                 (1 if new_used else 0, ts, actor, credit_id),
@@ -126,7 +138,7 @@ class CreditsStore:
             conn.commit()
         return self.get_credit(credit_id)
 
-    def summary(self, credits: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    def summary(self, credits: list[dict[str, Any]] | None = None, month: int | None = None) -> dict[str, Any]:
         items = credits if credits is not None else self.list_credits()
         remaining = [c for c in items if not c["used"]]
         used = [c for c in items if c["used"]]
@@ -134,8 +146,8 @@ class CreditsStore:
             "total_count": len(items),
             "remaining_count": len(remaining),
             "used_count": len(used),
-            "remaining_usd": round(sum(float(c["amount_usd"]) for c in remaining), 2),
-            "used_usd": round(sum(float(c["amount_usd"]) for c in used), 2),
+            "remaining_usd": round(sum(effective_credit_amount(c["id"], float(c["amount_usd"]), month=month) for c in remaining), 2),
+            "used_usd": round(sum(effective_credit_amount(c["id"], float(c["amount_usd"]), month=month) for c in used), 2),
         }
 
 

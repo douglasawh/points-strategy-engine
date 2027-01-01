@@ -1,9 +1,11 @@
 # pte/cli/chat.py
 from __future__ import annotations
+
 import argparse
 from getpass import getuser
-from pte.nlp.intent import parse_query
+
 from pte.assistant.session import Session
+from pte.nlp.intent import parse_query
 
 WELCOME = """\
 Personal Travel Assistant — Chat Mode

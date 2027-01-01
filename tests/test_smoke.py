@@ -1,7 +1,9 @@
 from datetime import date
-from pte.utils.date_utils import parse_date_or_none, validate_date_range
+
 from pte.engine.models import Trip
-from pte.providers.hotels.hyatt import load_calendar_from_fixture, allocate_hyatt_stay
+from pte.providers.hotels.hyatt import allocate_hyatt_stay, load_calendar_from_fixture
+from pte.utils.date_utils import parse_date_or_none, validate_date_range
+
 
 def test_parse_and_validate_dates():
     assert parse_date_or_none("2027-11-20") == date(2027,11,20)

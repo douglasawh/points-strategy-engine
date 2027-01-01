@@ -2,8 +2,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .routes import router
 from .household_routes import router as household_router
+from .routes import router
 
 app = FastAPI(
     title="Points Strategy Engine API",

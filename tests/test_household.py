@@ -9,7 +9,12 @@ from fastapi.testclient import TestClient
 from api import household_routes
 from api.main import app
 from pte.household.store import CreditsStore
-from pte.household.wallet import CATEGORIES, get_cards, is_citi_nights_now, recommend_cards
+from pte.household.wallet import (
+    CATEGORIES,
+    get_cards,
+    is_citi_nights_now,
+    recommend_cards,
+)
 
 
 @pytest.fixture()

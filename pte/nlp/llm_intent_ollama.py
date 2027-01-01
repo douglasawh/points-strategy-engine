@@ -1,8 +1,10 @@
 # pte/nlp/llm_intent_ollama.py
 from __future__ import annotations
+
 import json
 import re
-from typing import Dict, Any
+from typing import Any
+
 import ollama
 
 SYSTEM_PROMPT = """You are a strict intent extractor for a travel planner.
@@ -31,7 +33,7 @@ def _strip_code_fences(text: str) -> str:
     # Some models wrap JSON in ```json ... ```
     return re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.IGNORECASE | re.MULTILINE)
 
-def llm_extract_intent(message: str, model: str = "llama3", temperature: float = 0.1) -> Dict[str, Any]:
+def llm_extract_intent(message: str, model: str = "llama3", temperature: float = 0.1) -> dict[str, Any]:
     """
     Calls Ollama locally to parse the user's message into an intent JSON.
     Returns a dict: {"intent": "...", "slots": {...}}

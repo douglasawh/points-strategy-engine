@@ -1,15 +1,18 @@
 # pte/nlp/intent.py
 from __future__ import annotations
+
 import re
 from dataclasses import dataclass
-from typing import Optional, Dict, Any, Tuple
 from datetime import date
+from typing import Any
+
 from pte.utils.date_utils import parse_date_or_none
+
 
 @dataclass
 class Intent:
     name: str
-    slots: Dict[str, Any]
+    slots: dict[str, Any]
 
 # --- Helpers --------------------------------------------------------------
 
@@ -31,7 +34,7 @@ SINGLE_DATE_RX = re.compile(
     re.IGNORECASE,
 )
 
-def _norm_year(y: Optional[str]) -> Optional[str]:
+def _norm_year(y: str | None) -> str | None:
     if not y:
         return None
     y = y.strip()
@@ -39,7 +42,7 @@ def _norm_year(y: Optional[str]) -> Optional[str]:
         return "20" + y
     return y
 
-def extract_date_range(text: str) -> Tuple[Optional[date], Optional[date]]:
+def extract_date_range(text: str) -> tuple[date | None, date | None]:
     """Find 'Nov 20 2027 to Dec 4 2027' or '2027-11-20 to 2027-12-04'."""
     # ISO first
     m = ISO_RANGE_RX.search(text)
@@ -57,14 +60,14 @@ def extract_date_range(text: str) -> Tuple[Optional[date], Optional[date]]:
         return s, e
     return None, None
 
-def extract_single_date(text: str) -> Optional[date]:
+def extract_single_date(text: str) -> date | None:
     m = SINGLE_DATE_RX.search(text)
     if m:
         mon, d, y = m.group("m"), m.group("d"), _norm_year(m.group("y"))
         return parse_date_or_none(f"{mon} {d} {y or ''}".strip())
     return None
 
-def yes_no(text: str, *keywords) -> Optional[bool]:
+def yes_no(text: str, *keywords) -> bool | None:
     """Return True/False if a keyword is negated/affirmed in text."""
     txt = text.lower()
     for k in keywords:
@@ -73,12 +76,10 @@ def yes_no(text: str, *keywords) -> Optional[bool]:
             window = 8
             idx = txt.find(k)
             left = txt[max(0, idx - window):idx]
-            if "no " in left or "not " in left or "without " in left:
-                return False
-            return True
+            return not ("no " in left or "not " in left or "without " in left)
     return None
 
-def mentions(text: str, *options) -> Optional[str]:
+def mentions(text: str, *options) -> str | None:
     txt = text.lower()
     for o in options:
         if o.lower() in txt:

@@ -1,7 +1,8 @@
 # pte/webapp/app.py
 from __future__ import annotations
+
 import streamlit as st
-from typing import Dict
+
 from pte.assistant.session import Session
 from pte.nlp.llm_intent_ollama import llm_extract_intent
 
@@ -21,12 +22,12 @@ if calendar_mode == "import":
     ph = st.sidebar.file_uploader("Park Hyatt Tokyo JSON", type=["json"], accept_multiple_files=False)
     az = st.sidebar.file_uploader("Andaz Tokyo JSON", type=["json"], accept_multiple_files=False)
     if ph and az:
-        import json, tempfile, os
+        import tempfile
         import_paths = {}
         for label, fh in (("Park Hyatt Tokyo", ph), ("Andaz Tokyo Toranomon Hills", az)):
-            tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".json")
-            tmp.write(fh.read()); tmp.close()
-            import_paths[label] = tmp.name
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".json") as tmp:
+                tmp.write(fh.read())
+                import_paths[label] = tmp.name
         st.sidebar.success("Calendars loaded.")
 
 # --- Initialize session state ---
@@ -66,7 +67,7 @@ if user_text:
     with st.spinner("Thinking…"):
         intent_obj = llm_extract_intent(user_text, model=model)
         intent = intent_obj.get("intent", "plan_trip")
-        slots: Dict = intent_obj.get("slots", {})
+        slots: dict = intent_obj.get("slots", {})
 
     # 2) Apply to engine
     result = engine.apply_llm_intent(intent, slots)

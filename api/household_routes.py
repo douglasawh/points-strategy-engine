@@ -3,13 +3,19 @@ from __future__ import annotations
 
 import html
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from pte.household.store import CreditsStore
-from pte.household.wallet import CATEGORIES, get_cards, is_citi_nights_now, recommend_cards
+from pte.household.wallet import (
+    CATEGORIES,
+    get_cards,
+    is_citi_nights_now,
+    recommend_cards,
+)
 
 router = APIRouter()
 
@@ -190,7 +196,7 @@ def _render_credits_html(person: str, period: str, status: str) -> str:
             f'<div class="credit-meta">Expires: {_esc(c["expires_label"])}</div>'
             f'</div>'
             f'<button class="btn {btn_cls}" '
-            f'hx-post="/app/partials/credits/{_esc(c["id"])}/toggle?person={_esc(person)}&period={_esc(period)}&status={_esc(status)}" '
+            f'hx-post="/app/partials/credits/{_esc(quote(str(c["id"]), safe=""))}/toggle?person={_esc(quote(person, safe=""))}&period={_esc(quote(period, safe=""))}&status={_esc(quote(status, safe=""))}" '
             f'hx-target="#credits-panel" hx-swap="innerHTML">{btn_label}</button>'
             f'</div>'
         )
@@ -360,7 +366,8 @@ def pwa_shell() -> HTMLResponse:
         <select id="credit-period" onchange="refreshCredits()">
           <option value="all">All periods</option>
           <option value="monthly">Monthly</option>
-          <option value="quarterly">Quarterly / Semi</option>
+          <option value="quarterly">Quarterly</option>
+          <option value="semi-annual">Semi-annual</option>
           <option value="annual">Annual</option>
         </select>
         <select id="credit-status" onchange="refreshCredits()">

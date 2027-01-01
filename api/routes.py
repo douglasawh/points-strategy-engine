@@ -1,35 +1,36 @@
 """API route handlers for the Points Strategy Engine."""
 from __future__ import annotations
+
 import uuid
-from typing import Dict
+
 from fastapi import APIRouter, HTTPException
 
 from pte.assistant.session import Session
-from pte.engine.scorer import score_flight, score_stay
-from pte.engine.render_markdown import render_markdown
 from pte.engine.models import Recommendation
+from pte.engine.render_markdown import render_markdown
+from pte.engine.scorer import score_flight, score_stay
 from pte.providers.flights.delta_msp_hnd import propose_flights
-from pte.providers.hotels.hyatt import load_calendars_for_trip, allocate_hyatt_stay
+from pte.providers.hotels.hyatt import allocate_hyatt_stay, load_calendars_for_trip
 
 from .schemas import (
-    SessionState,
     CreateSessionResponse,
+    FlightOptionSchema,
+    GeneratePlanResponse,
+    HotelNightSchema,
+    SessionState,
     SetDatesRequest,
     SetDatesResponse,
     SetHotelRequest,
     SetHotelResponse,
     SetNonstopRequest,
     SetNonstopResponse,
-    GeneratePlanResponse,
-    FlightOptionSchema,
-    HotelNightSchema,
     StayPlanSchema,
 )
 
 router = APIRouter(prefix="/api")
 
 # In-memory session store
-sessions: Dict[str, Session] = {}
+sessions: dict[str, Session] = {}
 
 
 def get_session(session_id: str) -> Session:

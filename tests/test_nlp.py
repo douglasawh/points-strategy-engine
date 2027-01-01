@@ -1,5 +1,7 @@
-from pte.nlp.intent import parse_query
 from datetime import date
+
+from pte.nlp.intent import parse_query
+
 
 def test_parse_dates_range():
     i = parse_query("Nov 20 2027 to Dec 4 2027")

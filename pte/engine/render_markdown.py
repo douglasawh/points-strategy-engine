@@ -1,6 +1,9 @@
 from __future__ import annotations
-from datetime import datetime
+
+from datetime import datetime, timezone
+
 from .models import Recommendation
+
 
 def render_markdown(rec: Recommendation) -> str:
     t = rec.trip
@@ -31,5 +34,5 @@ def render_markdown(rec: Recommendation) -> str:
     lines.append("- Park Hyatt points context: https://thepointsguy.com/news/park-hyatt-tokyo-with-points/")
     lines.append("- Andaz Tokyo: https://www.hyatt.com/andaz/en-US/tyoaz-andaz-tokyo-toranomon-hills")
     lines.append("- Andaz review & points: https://thepointsguy.com/hotel/reviews/hyatt-andaz-tokyo-toranomon-hills/")
-    lines.append(f"\n_Generated: {datetime.now().isoformat(timespec='minutes')}_")
+    lines.append(f"\n_Generated: {datetime.now(timezone.utc).isoformat(timespec='minutes')}_")
     return "\n".join(lines)

@@ -1,33 +1,35 @@
 # pte/assistant/session.py
 from __future__ import annotations
+
 from dataclasses import dataclass, field
-from typing import List, Dict, Optional
 from datetime import date
-from pte.engine.models import Trip, Recommendation
-from pte.engine.scorer import score_flight, score_stay
+
+from pte.engine.models import Recommendation, Trip
 from pte.engine.render_markdown import render_markdown
+from pte.engine.scorer import score_flight, score_stay
 from pte.providers.flights.delta_msp_hnd import propose_flights
-from pte.providers.hotels.hyatt import load_calendars_for_trip, allocate_hyatt_stay
+from pte.providers.hotels.hyatt import allocate_hyatt_stay, load_calendars_for_trip
 from pte.utils.date_utils import validate_date_range
+
 
 @dataclass
 class Session:
     # Core trip state
     origin: str = "MSP"
     destination: str = "HND"
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
+    start_date: date | None = None
+    end_date: date | None = None
     prefer_nonstop: bool = True
     hotel_primary: str = "Park Hyatt Tokyo"
-    hotel_alternates: List[str] = field(default_factory=lambda: ["Andaz Tokyo Toranomon Hills"])
+    hotel_alternates: list[str] = field(default_factory=lambda: ["Andaz Tokyo Toranomon Hills"])
     prefer_single_hotel: bool = False
 
     # Provider config
     calendar_mode: str = "fixture"   # 'fixture' or 'import'
-    import_paths: Optional[Dict[str, str]] = None
+    import_paths: dict[str, str] | None = None
 
     # Last recommendation text
-    last_markdown_path: Optional[str] = None
+    last_markdown_path: str | None = None
 
     def to_trip(self) -> Trip:
         return Trip(
@@ -37,7 +39,7 @@ class Session:
             hotel_primary=self.hotel_primary, hotel_alternates=self.hotel_alternates
         )
 
-    def set_dates(self, start: Optional[date], end: Optional[date]) -> str:
+    def set_dates(self, start: date | None, end: date | None) -> str:
         if start and end:
             ok, msg = validate_date_range(start, end)
             if not ok:

@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from .models import FlightOption, StayPlan
 
 DEFAULT_WEIGHTS = {"nonstop_bonus": 40.0}
@@ -12,7 +13,7 @@ def score_flight(option: FlightOption, weights=DEFAULT_WEIGHTS) -> float:
 def score_stay(stay: StayPlan, hyatt_cents_per_point: float = 2.0) -> float:
     points = stay.total_points()
     cash = stay.total_cash()
-    if points and cash:
+    if points > 0 and cash > 0:
         est_value = points * hyatt_cents_per_point / 100.0
         return max(0.0, cash - est_value)
     return 0.0
